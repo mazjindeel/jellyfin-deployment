@@ -109,6 +109,7 @@ SEAL_TEAM_SHOW = "SEAL Team"
 BILLIONS_SHOW = "Billions"
 GAME_OF_THRONES_SHOW = "Game of Thrones"
 KORRA_SHOW = "The Legend of Korra"
+BROOKLYN_NINE_NINE_SHOW = "Brooklyn Nine-Nine"
 
 SEASON_IN_PATH_RE = re.compile(r"season\s*(\d{1,2})", re.IGNORECASE)
 SEASON_FOLDER_RE = re.compile(r"(?:^|[\.\s_-])[Ss](\d{1,2})(?:[\.\s_-]|$)")
@@ -149,7 +150,9 @@ BONUS_PATH_PARTS = TV_EXTRAS_PATH_PARTS | MOVIE_BONUS_PATH_PARTS
 
 LANGUAGE_HINTS = (
     (re.compile(r"english", re.I), "en"),
+    (re.compile(r"french", re.I), "fr"),
     (re.compile(r"\ben\b", re.I), "en"),
+    (re.compile(r"\bfr\b", re.I), "fr"),
     (re.compile(r"\btr\b", re.I), "tr"),
 )
 
@@ -331,6 +334,11 @@ def canonicalize_show_metadata(
         r"legend[\s._-]*of[\s._-]*korra", blob, re.IGNORECASE
     ):
         return KORRA_SHOW, None
+
+    if re.search(r"\bbrooklyn\s+nine[-\s]?nine\b", show, re.IGNORECASE) or re.search(
+        r"brooklyn[\s._-]*nine[\s._-]*nine", blob, re.IGNORECASE
+    ):
+        return BROOKLYN_NINE_NINE_SHOW, 2013
 
     return show, year
 
@@ -912,11 +920,7 @@ def _subtitle_search_roots(video_path: Path, source_root: Path) -> list[Path]:
                 roots.append(candidate)
         if parent.exists():
             for entry in parent.iterdir():
-                if (
-                    entry.is_dir()
-                    and "subtitle" in entry.name.lower()
-                    and entry not in roots
-                ):
+                if entry.is_dir() and is_subtitle_dir_name(entry.name) and entry not in roots:
                     roots.append(entry)
 
     for parent in video_path.parents:
@@ -969,7 +973,7 @@ def find_subtitle_sidecars(
                     continue
                 rel = path_str[len(prefix) :]
                 top = rel.split("/")[0] if "/" in rel else rel
-                if top.lower() in {"subs", "subtitles"} or "subtitle" in top.lower():
+                if is_subtitle_dir_name(top):
                     root = parent / top
                     if root not in search_roots:
                         search_roots.append(root)
@@ -986,8 +990,24 @@ def find_subtitle_sidecars(
     return found
 
 
+def is_subtitle_dir_name(name: str) -> bool:
+    lowered = name.lower()
+    return (
+        lowered in {"subs", "subtitles"}
+        or lowered.startswith("subs-")
+        or lowered.startswith("subs_")
+        or "subtitle" in lowered
+    )
+
+
+def subtitle_language(subtitle_path: Path) -> str:
+    # Include parent folder so Subs-English / Subs-French map to en/fr.
+    return infer_language(f"{subtitle_path.parent.name}/{subtitle_path.name}")
+
+
 def subtitle_destination(video_destination: Path, subtitle_path: Path, index: int) -> Path:
-    lang = infer_language(subtitle_path.name)
+    # index is per-language (0 → .en.srt, 1 → .en1.srt for a second English track).
+    lang = subtitle_language(subtitle_path)
     stem = video_destination.stem
     suffix = subtitle_path.suffix
     if index == 0:
@@ -1006,7 +1026,11 @@ def plan_subtitle_actions(
         video_action.source, season, episode, source_root, catalog
     )
     actions: list[PlannedAction] = []
-    for index, sidecar in enumerate(sidecars):
+    lang_counts: dict[str, int] = {}
+    for sidecar in sidecars:
+        lang = subtitle_language(sidecar)
+        index = lang_counts.get(lang, 0)
+        lang_counts[lang] = index + 1
         dest = subtitle_destination(video_action.destination, sidecar, index)
         if sidecar.resolve() == dest.resolve():
             continue
@@ -1029,7 +1053,11 @@ def plan_movie_subtitle_actions(
     sidecars = [
         p for p in _siblings_of(video_action.source, catalog) if p.suffix.lower() in SUBTITLE_EXTENSIONS
     ]
-    for index, sidecar in enumerate(sidecars):
+    lang_counts: dict[str, int] = {}
+    for sidecar in sidecars:
+        lang = subtitle_language(sidecar)
+        index = lang_counts.get(lang, 0)
+        lang_counts[lang] = index + 1
         dest = subtitle_destination(video_action.destination, sidecar, index)
         if sidecar.resolve() == dest.resolve():
             continue
