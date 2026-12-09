@@ -65,7 +65,7 @@ Post-apply cleanup in `completed/` and Transmission removal **is part of the app
 - [ ] Phase 4: Review plan with human
 - [ ] Phase 5: Script fixes (if unclassified / wrong targets)
 - [ ] Phase 6: Apply (human says go)
-- [ ] Phase 7: Post-apply cleanup (Transmission + leftovers, Jellyfin scan)
+- [ ] Phase 7: Post-apply cleanup (Transmission + leftovers, Jellyfin rescan)
 ```
 
 ### Phase 1 — Inventory
@@ -215,7 +215,17 @@ ls -la ~/stuff/downloads/completed/
 
 Non-zero video count means unclassified items or partial apply failure.
 
-**3. Jellyfin:** remind human to scan **both** libraries — `/media` (video) and `/audiobooks` (books).
+**3. Rescan Jellyfin** (scans every library, so both `/media` and `/audiobooks`):
+
+```bash
+~/homelab/jellyfin-deployment/scripts/jellyfin-rescan.sh --wait
+```
+
+Part of the approved workflow — run it automatically after Transmission cleanup. A scan only reads the libraries (they're mounted read-only in the container) and is safe to repeat.
+
+- `JELLYFIN_API_KEY not set` (exit 2) → tell the human to create a key in Jellyfin (Dashboard → API Keys) and add `JELLYFIN_API_KEY=…` to `~/homelab/jellyfin-deployment/.env.prod` themselves. Never write to `.env.prod` and never ask them to paste the key into chat. Until then, ask them to scan both libraries in the UI.
+- HTTP 401/403 → key revoked or mistyped; same fix.
+- When it finishes, tell the human the new items should show up in Jellyfin, and mention any show folders that were consolidated (old duplicate entries may need removing in the UI).
 
 ## In-place library tidy (optional)
 
@@ -226,7 +236,7 @@ python3 ~/homelab/jellyfin-deployment/scripts/organize-media.py ~/stuff/media
 python3 ~/homelab/jellyfin-deployment/scripts/organize-media.py ~/stuff/media --apply --cleanup-empty
 ```
 
-Same dry-run → approve → apply gate applies. No Transmission cleanup (source is the library, not completed).
+Same dry-run → approve → apply gate applies. No Transmission cleanup (source is the library, not completed). Do run `jellyfin-rescan.sh --wait` after a successful apply.
 
 ## Standard user prompt
 

@@ -369,6 +369,6 @@ After script changes, re-run simulation and update the review doc (or ask an age
 
 ## Jellyfin after organizing
 
-1. Dashboard → Libraries → **Scan** the `/media` library (video). Scan `/audiobooks` only if you still use Jellyfin Books for browsing.
+1. Rescan: `scripts/jellyfin-rescan.sh --wait` (scans all libraries via the API; needs `JELLYFIN_API_KEY` in `.env.prod`, created under Dashboard → API Keys). Manual alternative: Dashboard → Libraries → **Scan** `/media` (and `/audiobooks` if you use Jellyfin Books).
 2. If folders were consolidated (Billions, SEAL Team, Avatar), you may need to remove duplicate/old library entries or let Jellyfin merge on scan.
 3. Fix any remaining metadata mismatches in the Jellyfin UI — this script only handles paths and filenames.

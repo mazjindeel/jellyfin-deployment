@@ -73,7 +73,7 @@ Dry-run (--output ~/stuff/media --audiobooks-output ~/stuff/audiobooks)
                  │
                  ├── remove torrents (--remove-and-delete)
                  │
-                 └── Jellyfin library scan (/media + /audiobooks)
+                 └── jellyfin-rescan.sh --wait (scans /media + /audiobooks)
 ```
 
 ## Transmission cleanup (Phase 7)
@@ -179,9 +179,10 @@ Expect 0 conflicts before recommending in-place `--apply` on the full library.
 
 ## Jellyfin after apply
 
-1. Dashboard → Libraries → scan the `/media` library (video)
-2. Dashboard → Libraries → scan the `/audiobooks` library (books)
-3. If show folders were consolidated, old duplicate entries may need removal in Jellyfin UI
+1. `scripts/jellyfin-rescan.sh --wait` on the ThinkPad. It calls `POST /Library/Refresh` on `http://127.0.0.1:8096`, which scans every library, then polls the "Scan Media Library" scheduled task until it's idle. From the Mac: `ssh maz@192.168.63.2 '~/homelab/jellyfin-deployment/scripts/jellyfin-rescan.sh --wait'`.
+   - Needs `JELLYFIN_API_KEY` in `~/homelab/jellyfin-deployment/.env.prod` (gitignored, rsync-excluded). Create the key in Jellyfin: Dashboard → API Keys → +. The human adds it to the file.
+   - Fallback without a key: Dashboard → Libraries → scan `/media` and `/audiobooks`.
+2. If show folders were consolidated, old duplicate entries may need removal in Jellyfin UI
 4. Metadata/posters are **not** handled by the script — fix in Jellyfin if needed
 
 ## Skill setup
@@ -202,5 +203,6 @@ ln -sfn ~/workspace/jellyfin-deployment/.claude/skills/process-media-downloads ~
 
 1. Install: `curl -fsSL https://claude.ai/install.sh | bash` (native installer, no Node needed; installs to `~/.local/bin/claude`). Make sure `~/.local/bin` is on `PATH`.
 2. First run: `cd ~/homelab/jellyfin-deployment && claude`. Login prints a URL — open it in any browser (phone/Mac), sign in, paste the code back into the SSH session.
-3. Run in `tmux` so a dropped SSH connection doesn't kill a session mid-apply: `tmux new -s media` (reattach: `tmux attach -t media`).
-4. Committing from the ThinkPad needs a git identity once: `git config --global user.name …` / `user.email …`.
+3. Rescan API key (once): Jellyfin Dashboard → API Keys → + → name it `claude-rescan`, then add `JELLYFIN_API_KEY=<key>` to `~/homelab/jellyfin-deployment/.env.prod` (e.g. with `nano`).
+4. Run in `tmux` so a dropped SSH connection doesn't kill a session mid-apply: `tmux new -s media` (reattach: `tmux attach -t media`).
+5. Committing from the ThinkPad needs a git identity once: `git config --global user.name …` / `user.email …`.
