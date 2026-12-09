@@ -148,6 +148,16 @@ TV_EXTRAS_PATH_PARTS = frozenset({"extras"})
 MOVIE_BONUS_PATH_PARTS = frozenset({"featurettes", "behind the story"})
 BONUS_PATH_PARTS = TV_EXTRAS_PATH_PARTS | MOVIE_BONUS_PATH_PARTS
 
+# RARBG-style numbered tracks inside Subs/<episode>/, e.g. "19_Polish.srt".
+NUMBERED_SUBTITLE_RE = re.compile(r"(?:^|/)\d+_([a-z]+)\.[a-z]+$", re.I)
+NUMBERED_SUBTITLE_LANGUAGES = {
+    "chinese": "zh", "czech": "cs", "danish": "da", "dutch": "nl",
+    "finnish": "fi", "german": "de", "greek": "el", "hungarian": "hu",
+    "italian": "it", "japanese": "ja", "korean": "ko", "nor": "no",
+    "polish": "pl", "portuguese": "pt", "romanian": "ro", "slo": "sk",
+    "spanish": "es", "swedish": "sv", "turkish": "tr",
+}
+
 LANGUAGE_HINTS = (
     (re.compile(r"english", re.I), "en"),
     (re.compile(r"french", re.I), "fr"),
@@ -448,6 +458,11 @@ def content_folder_before_bonus(path: Path, library_root: Path) -> Optional[str]
 
 
 def infer_language(filename: str) -> str:
+    numbered = NUMBERED_SUBTITLE_RE.search(filename)
+    if numbered:
+        code = NUMBERED_SUBTITLE_LANGUAGES.get(numbered.group(1).lower())
+        if code:
+            return code
     for pattern, code in LANGUAGE_HINTS:
         if pattern.search(filename):
             return code
