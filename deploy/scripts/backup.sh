@@ -4,7 +4,7 @@ set -euo pipefail
 HOMELAB_ROOT="${HOMELAB_ROOT:-$HOME/homelab}"
 CONFIG_DIR="${HOMELAB_DATA:-${HOMELAB_ROOT}/data/jellyfin}/config"
 BACKUP_DIR="${BACKUP_DIR:-${HOMELAB_ROOT}/data/jellyfin/backups}"
-S3_BUCKET="${S3_BACKUP_BUCKET:-mealie-backups.cookbook.mazjindeel.com}"
+S3_BUCKET="${S3_BACKUP_BUCKET:-backups.mazjindeel.com}"
 S3_PREFIX="${S3_PREFIX:-jellyfin}"
 LOCAL_RETENTION_DAYS="${LOCAL_RETENTION_DAYS:-7}"
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"

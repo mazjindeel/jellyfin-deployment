@@ -4,7 +4,7 @@ set -euo pipefail
 usage() {
   echo "Usage: $0 <backup-file-or-s3-key>"
   echo "  Local:  $0 ~/homelab/data/jellyfin/backups/jellyfin_config_20260103.tar.gz"
-  echo "  S3:     $0 s3://mealie-backups.cookbook.mazjindeel.com/jellyfin/jellyfin_config_20260103.tar.gz"
+  echo "  S3:     $0 s3://backups.mazjindeel.com/jellyfin/jellyfin_config_20260103.tar.gz"
   exit 1
 }
 
